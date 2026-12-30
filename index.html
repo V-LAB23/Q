@@ -1,0 +1,60 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>QR Materi Rapat Generator</title>
+<link rel=icon href=logo.svg><link rel=stylesheet href=style.css><script src=vendor/lucide.min.js></script>
+<header><div class=brand><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Q"><path fill="#fffdf4" d="M56 47A30 30 0 1 0 44 58L50 63Q51 64 52 63L60 55Q61 54 60 53Z"/><g fill="#102149"><ellipse cx="22" cy="31" rx="6" ry="8.4"/><ellipse cx="41.2" cy="31" rx="6" ry="8.4"/></g></svg>
+
+<span>QR Materi Rapat <span>Generator</span></span></div><a id=arma href="https://v-lab23.github.io/arma/" target="_blank" rel="noopener noreferrer" title="Buka arsip rapat"><svg viewBox="0 0 34 32" aria-hidden="true"><rect x="3" y="8" width="28" height="22" rx="5" fill="#ffe380"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#fffdf4"/><g fill="#102149"><ellipse cx="12" cy="19" rx="2.6" ry="3.7"/><ellipse cx="22" cy="19" rx="2.6" ry="3.7"/></g></svg>arma</a></header>
+<main><details id=login hidden open><summary>Akses operator</summary><div class=field><input type=password id=key aria-label="Kode operator" placeholder="Kode operator" autocomplete=off><button id=sync>Masuk</button></div></details><p id=mode class=note>Mode demo · File tetap di perangkat</p><section><p id=intro>Pilih subbagian, isi nama rapat, lalu buat satu kode QR untuk membagikan seluruh materi rapat.</p><h1 id=title hidden>Riwayat <em>rapat</em></h1></section>
+<article id=form><label>Subbagian penyelenggara<div class="field pick"><i data-lucide="network"></i><span id="unitText"></span><i data-lucide="chevron-down"></i><select aria-label="Subbagian penyelenggara" id="unit"></select></div></label><label>Nama rapat<div class=field><i data-lucide="presentation"></i><input id=nameInput placeholder="Contoh: Rakor Inflasi"></div></label>
+<label>Tanggal rapat<div class=field><i data-lucide="calendar-days"></i><input type=date id=dateInput></div></label>
+<label>Link pendek<div class=link><i data-lucide="link"></i><span id=prefix></span><input id=slug placeholder="Contoh: inflasi" maxlength=55></div></label>
+<label class=drop tabindex=0><span><i data-lucide="folder-up"></i></span><span>Pilih materi rapat<small>Boleh langsung beberapa file</small></span><input hidden type=file multiple id=files></label><div id=list></div>
+<label class=share><input type=checkbox id=share>Izinkan siapa pun dengan link melihat materi</label><p id=progress role=status></p><button class=primary id=create><i data-lucide="qr-code"></i>Buat QR</button></article>
+<article id=archive hidden><div class=field><i data-lucide="search"></i><input type=search id=query aria-label="Cari nama rapat" placeholder="Cari rapat, contoh: Rakor Inflasi"></div><div class="field pick"><i data-lucide="list-filter"></i><span id="filterUnitText"></span><i data-lucide="chevron-down"></i><select aria-label="Filter subbagian" id="filterUnit"></select></div><button id=reload>Segarkan riwayat</button><div id=results></div></article></main>
+<nav><button id=newBtn class=on><i data-lucide="scan-line"></i>Buat QR</button><button id=oldBtn><i data-lucide="history"></i>Riwayat</button></nav>
+<dialog id=modal><button aria-label=Tutup id=close>×</button><small id=qrheading>QR DEMO</small><div id=unitBadge></div><h2 id=meeting></h2><p id=meta></p><canvas id=code></canvas><div id=url></div><p class=note id=access></p><div class=actions><button id=copy><i data-lucide="copy"></i><span>Salin QR</span></button><button id=save><i data-lucide="download"></i><span>Unduh PNG</span></button><button id=linkBtn><i data-lucide="link"></i><span>Salin link</span></button><button id=full><i data-lucide="maximize"></i><span>Layar penuh</span></button><a target=_blank rel=noopener id=drive>Buka Drive</a><button id=more>Tambah materi</button></div><input type=file hidden multiple id=extra><button id=retry>Simpan ulang PNG ke Drive</button><p id=statusMsg></p></dialog><div id=toast hidden></div>
+<script src=config.js></script><script src=qr.js></script><script>
+const $=id=>document.getElementById(id);
+lucide.createIcons();
+document.querySelector('.drop').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();$('files').click()}};
+function draw(c,str){let q=new QR(0,1);q.addData(str);q.make();let n=q.getModuleCount();c.width=c.height=(n+8)*24;let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.width);ctx.fillStyle='#241e30';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect((x+4)*24,(y+4)*24,24,24)}
+
+const units=['Kelautan dan Perikanan','Pertanian dan Peternakan','Ketahanan Pangan','Ekonomi Makro','Perindustrian dan Perdagangan, Koperasi dan UKM','Penanaman Modal, Pariwisata dan Ekonomi Kreatif','Lingkungan Hidup dan Kehutanan','Energi dan Sumber Daya Mineral','Tata Usaha'];
+const groups=['KPKP2','Perekonomian','LHK & ESDM','Tata Usaha'];
+const tones=['#1168b7','#3f751b','#a65b04','#6749bd','#b72b69','#00776a','#017f9d','#b33e23','#505a79'];
+function styleUnit(el,unit){
+ let color=tones[units.indexOf(unit)]||'#60677a';
+ el.style.setProperty('--tone',color);
+}
+function syncPick(id){
+ let box=$(id),label=$(id+'Text');
+ label.textContent=box.value||box.options[0].text;
+ styleUnit(box.parentNode,box.value);
+ box.parentNode.classList.toggle('chosen',!!box.value)
+}
+for(let id of ['unit','filterUnit']){
+ let box=$(id);
+ box.add(new Option(id==='unit'?'Pilih subbagian':'Semua subbagian',''));
+ box.required=id==='unit';
+ groups.forEach((g,j)=>{
+ let group=document.createElement('optgroup');group.label=g;
+ units.forEach((u,i)=>{if([0,0,0,1,1,1,2,2,3][i]===j)group.append(new Option(u,u))});
+ box.append(group)});
+ if(id==='filterUnit')box.add(new Option('Belum tercatat','Belum tercatat'));
+ syncPick(id);box.onchange=()=>{syncPick(id);if(id==='filterUnit')render()}
+}
+let data=JSON.parse(localStorage.qMeetings||'null')||[{name:'Evaluasi MBG',slug:'evaluasi-mbg',unit:units[2],date:'2026-12-28',count:3},{name:'Koordinasi DBHCHT',slug:'dbhcht',unit:units[4],date:'2026-12-24',count:5}],selected=[],current,created=false,timer;
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}),fmt=d=>new Date(d+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),clean=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,55).replace(/^-|-$/g,'');
+$('dateInput').value=today;$('nameInput').oninput=e=>$('slug').value=clean(e.target.value);
+function msg(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2600)}
+function row(parent,t,b,fn){let div=document.createElement('div');div.className='row';let s=document.createElement('span'),btn=document.createElement('button');s.textContent=t;btn.textContent=b;btn.onclick=fn;div.append(s,btn);$(parent).append(div);return s}
+function showFiles(){$('list').replaceChildren();selected.forEach((f,i)=>row('list',f.name,'×',()=>{selected.splice(i,1);showFiles()}))}
+function historyView(h){$('archive').hidden=!h;$('form').hidden=h;$('newBtn').classList.toggle('on',!h);$('oldBtn').classList.toggle('on',h);$('intro').hidden=h;$('title').hidden=!h;if(h){$('query').value='';$('filterUnit').value='';syncPick('filterUnit');render()}scrollTo(0,0)}
+function render(){$('results').replaceChildren();data.filter(o=>(!$('filterUnit').value||$('filterUnit').value===(o.unit||'Belum tercatat'))&&o.name.toLowerCase().includes($('query').value.toLowerCase())).forEach(o=>{let s=row('results',o.name,'Lihat QR',()=>openQR(o));s.style.fontWeight=650;let p=document.createElement('p');p.textContent=fmt(o.date)+' · '+o.count+' file';s.append(p);let card=s.parentNode;styleUnit(card,o.unit);let badge=document.createElement('b');badge.textContent=o.unit||'Belum tercatat';card.prepend(badge);if(created&&o===current)s.parentNode.classList.add('flash')});if(!$('results').children.length)$('results').textContent='Rapat tidak ditemukan.'}
+$('query').oninput=render;$('oldBtn').onclick=()=>historyView(true);$('newBtn').onclick=()=>historyView(false);
+$('close').onclick=()=>$('modal').close();$('modal').onclose=()=>{$('modal').classList.remove('big');$('full').lastElementChild.textContent='Layar penuh';if(created){historyView(true);created=false;selected=[];$('unit').value='';syncPick('unit');showFiles();$('nameInput').value=$('slug').value='';$('dateInput').value=today}};
+$('save').onclick=()=>{let a=document.createElement('a');a.download=(demo?'QR-demo-':'QR-')+current.slug+'.png';a.href=$('code').toDataURL();a.click()};
+$('full').onclick=()=>{$('full').lastElementChild.textContent=$('modal').classList.toggle('big')?'Perkecil':'Layar penuh'};
+async function copy(img){try{if(img)await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>$('code').toBlob(r))})]);else await navigator.clipboard.writeText('https://'+$('url').textContent);$('statusMsg').textContent='Tersalin'}catch{$('statusMsg').textContent='Salin diblokir browser. Unduh PNG atau pilih teks link.'}}
+$('copy').onclick=()=>copy(true);$('linkBtn').onclick=()=>copy(false);
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let x=0,y=0;function move(){document.body.style.cssText='--x:'+x+'px;--y:'+(y+Math.min(8,scrollY*.1))+'px'}addEventListener('pointermove',e=>{x=(e.clientX/innerWidth-.5)*14;y=(e.clientY/innerHeight-.5)*10;requestAnimationFrame(move)});addEventListener('scroll',move);addEventListener('touchmove',e=>{x=(e.touches[0].clientX/innerWidth-.5)*10;y=(e.touches[0].clientY/innerHeight-.5)*10;requestAnimationFrame(move)},{passive:true})}
+</script><script src=app.js></script></html>

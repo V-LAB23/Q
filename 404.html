@@ -1,0 +1,14 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>Q · Buka materi</title><style>body{background:#102149;color:#fffdf4;display:grid;place-content:center;min-height:90vh;font:17px system-ui;text-align:center;padding:20px}a{color:#82e7cd}</style><h2>Materi rapat</h2><p id=info>Mencari folder rapat…</p><a id=go hidden>Buka materi di Google Drive</a>
+<script>document.write('<script src="'+(location.pathname.endsWith("/")?"../":"./")+'config.js"><\/script>')</script><script>
+(async()=>{
+const info=document.querySelector('#info'),go=document.querySelector('#go');
+try{
+const slug=location.pathname.split('/').filter(Boolean).pop();
+if(!Q_CONFIG.api||!(/^[a-z0-9-]{1,55}$/).test(slug))throw Error();
+const res=await fetch(Q_CONFIG.api+'?slug='+encodeURIComponent(slug),{cache:'no-store'});
+const obj=await res.json();
+if(!obj.url||new URL(obj.url).origin!=='https://drive.google.com')throw Error();
+info.textContent='Membuka Google Drive…';go.href=obj.url;go.hidden=false;location.replace(obj.url)
+}catch{info.textContent='Link tidak ditemukan atau belum aktif. Periksa alamat atau hubungi penyelenggara.'}
+})();
+</script></html>
