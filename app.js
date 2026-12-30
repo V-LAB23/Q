@@ -1,17 +1,30 @@
 const demo=!Q_CONFIG.api,base=Q_CONFIG.base.replace(/\/*$/,'/'),short=o=>base+o.slug;
 $('arma').href=Q_CONFIG.arma;
 $('prefix').textContent=base.replace(/^https:\/\//,'');
-$('login').hidden=demo;$('mode').hidden=!demo;
+$('mode').hidden=!demo;
 $('drive').hidden=$('more').hidden=$('retry').hidden=demo;
 $('qrheading').textContent=demo?'QR DEMO':'MATERI RAPAT';
 $('nameInput').maxLength=160;
-let operator='',busy=false;
+let busy=false;
+function browserIdentity(){
+ const identityKey='Q.browser.v11';
+ let id='';
+ try{id=localStorage.getItem(identityKey)||''}catch{}
+ if(!/^[a-f0-9]{64}$/.test(id)){
+   id=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+   try{localStorage.setItem(identityKey,id)}catch{
+     document.querySelector('#archive .note').textContent='Penyimpanan browser diblokir. Riwayat ini hanya tersedia sampai halaman dimuat ulang.';
+   }
+ }
+ return id
+}
+const browserId=browserIdentity();
 if(!demo)data=[];
 async function api(action,fields={}){
- if(!operator)throw Error('Isi kode operator terlebih dahulu.');
- const response=await fetch(Q_CONFIG.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:operator,...fields})});
+
+ const response=await fetch(Q_CONFIG.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,browserId,...fields})});
  const r=await response.json();
- if(r.error)throw Error(r.error);return r
+ if(r.error==='Kode operator salah.')throw Error('Backend Q masih versi lama. Perbarui deployment Apps Script.');if(r.error)throw Error(r.error);return r
 }
 function fail(e){return /fetch|JSON|Unexpected token/i.test(e.message)?'Periksa koneksi dan URL Apps Script. Cek Riwayat sebelum mencoba lagi.':e.message}
 function lock(v){
@@ -21,12 +34,11 @@ function lock(v){
 }
 async function refresh(){
  if(busy||demo)return;
- lock(true);$('sync').textContent='Memuat…';
- try{data=(await api('list')).items;render();$('sync').textContent='Tersambung';$('login').open=false}
- catch(e){operator='';data=[];render();$('sync').textContent='Masuk';$('login').open=true;msg(fail(e))}
- finally{lock(false)}
+ lock(true);$('reload').textContent='Memuat…';
+ try{data=(await api('list')).items;render()}
+ catch(e){msg(fail(e))}
+ finally{$('reload').textContent='Segarkan riwayat';lock(false)}
 }
-$('sync').onclick=()=>{operator=$('key').value.trim();refresh()};
 $('reload').onclick=refresh;$('reload').hidden=demo;
 $('oldBtn').onclick=()=>{historyView(true);if(!demo)refresh()};
 $('files').onchange=e=>{selected.push(...e.target.files);e.target.value='';showFiles()};
@@ -47,10 +59,9 @@ async function saveQr(o){
 $('create').onclick=async()=>{
  if(busy)return;
  const unit=$('unit').value,name=$('nameInput').value.trim(),date=$('dateInput').value,slug=clean($('slug').value);
- if(!unit)return $('unit').reportValidity();
- if(!name||!date||!slug)return msg('Lengkapi nama, tanggal, dan link.');
+ if(demo)return msg('Konfigurasi Apps Script belum tersedia.');if(!unit)return $('unit').reportValidity();
+ if(!name||!date)return msg('Isi nama dan tanggal rapat.');if(!slug){$('slug').value=clean(name)||'rapat-'+date;return $('create').onclick()}
  if(data.some(o=>o.slug===slug)){let i=2,s=slug.slice(0,49);while(data.some(o=>o.slug===s+'-'+i))i++;$('slug').value=s+'-'+i;return msg('Link sudah dipakai. Cek saran link baru.')}
- if(!demo&&!operator){$('login').open=true;$('key').focus();return msg('Masuk dengan kode operator.')}
  lock(true);$('progress').textContent='Menyiapkan materi…';
  try{
  let o={name,date,slug,unit,count:selected.length,access:$('share').checked?'Link':'Terbatas'};
@@ -59,7 +70,7 @@ $('create').onclick=async()=>{
  o=await api('create',{name,date,slug,unit,files,public:$('share').checked});
  $('progress').textContent='Menyimpan gambar QR…';try{await saveQr(o)}catch{}
  }
- data.unshift(o);if(demo)localStorage.qMeetings=JSON.stringify(data);created=true;openQR(o)
+ data.unshift(o);created=true;openQR(o)
  }catch(e){msg(fail(e))}finally{lock(false);$('progress').textContent=''}
 };
 function openQR(o){
